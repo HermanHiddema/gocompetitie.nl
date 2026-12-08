@@ -8,14 +8,17 @@
 #  name                :string           not null
 #  phase               :string           default("draft"), not null
 #  slug                :string           not null
+#  term                :integer
+#  year                :integer
 #  created_at          :datetime         not null
 #  updated_at          :datetime         not null
 #
 # Indexes
 #
-#  index_seasons_on_active_phase  (phase) UNIQUE WHERE ((phase)::text = 'active'::text)
-#  index_seasons_on_phase         (phase)
-#  index_seasons_on_slug          (slug) UNIQUE
+#  index_seasons_on_active_phase   (phase) UNIQUE WHERE ((phase)::text = 'active'::text)
+#  index_seasons_on_phase          (phase)
+#  index_seasons_on_slug           (slug) UNIQUE
+#  index_seasons_on_year_and_term  (year,term)
 #
 class Season < ApplicationRecord
   # Seasons are drafted, then played and finally closed, or cancelled when they
@@ -28,7 +31,12 @@ class Season < ApplicationRecord
   EGD_COUNTRY_CODE = "NL".freeze
   EGD_ACTIVE_YEARS = 4
 
+  # A year has a spring and an autumn season, which is how they are sorted.
+  TERMS = { "spring" => 1, "autumn" => 2 }.freeze
+  TERM_NAMES = { "spring" => "Voorjaar", "autumn" => "Najaar" }.freeze
+
   enum :phase, PHASES.index_by(&:itself), default: :draft, validate: true
+  enum :term, TERMS, validate: { allow_nil: true }
 
   has_many :leagues, -> { ordered }, dependent: :destroy, inverse_of: :season
   has_many :teams, through: :leagues
@@ -39,12 +47,14 @@ class Season < ApplicationRecord
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true
   validates :handicap_adjustment, numericality: { only_integer: true, in: Game::HANDICAPS }, allow_nil: true
+  validates :year, numericality: { only_integer: true, in: 1900..2999 }, allow_nil: true
   validate :only_one_active_season
 
   before_validation :update_slug
+  before_validation :derive_year_and_term_from_name, if: -> { year.nil? && term.nil? }
 
   scope :with_slug, -> { where.not(slug: [nil, ""]) }
-  scope :recent, -> { order(created_at: :desc) }
+  scope :recent, -> { order(Arel.sql("seasons.year DESC NULLS LAST, seasons.term DESC NULLS LAST"), created_at: :desc) }
   scope :published, -> { where.not(phase: :draft) }
   scope :ended, -> { where(phase: %i[finished cancelled]) }
 
@@ -101,7 +111,7 @@ class Season < ApplicationRecord
   # The season the site shows by default: the season that is being played, or
   # the season that ended most recently.
   def self.current
-    with_slug.active.recent.first || with_slug.ended.order(updated_at: :desc, created_at: :desc).first
+    with_slug.active.recent.first || with_slug.ended.recent.first
   end
 
   def start!
@@ -158,6 +168,13 @@ class Season < ApplicationRecord
 
   def update_slug
     self.slug = name.to_s.parameterize
+  end
+
+  def derive_year_and_term_from_name
+    return unless (match = name.to_s.match(/\A\s*(voorjaar|najaar)\s+(\d{4})\s*\z/i))
+
+    self.year = match[2].to_i
+    self.term = TERM_NAMES.key(match[1].capitalize)
   end
 
   def handicaps?

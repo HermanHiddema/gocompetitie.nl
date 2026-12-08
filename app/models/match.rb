@@ -92,6 +92,11 @@ class Match < ApplicationRecord
     games.any?(&:played?)
   end
 
+  # Played, but some boards still lack a result.
+  def incomplete?
+    played? && !games.all?(&:played?)
+  end
+
   def home_score
     winner_score(home_points, away_points)
   end

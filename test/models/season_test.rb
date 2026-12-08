@@ -10,14 +10,17 @@ require "test_helper"
 #  name                :string           not null
 #  phase               :string           default("draft"), not null
 #  slug                :string           not null
+#  term                :integer
+#  year                :integer
 #  created_at          :datetime         not null
 #  updated_at          :datetime         not null
 #
 # Indexes
 #
-#  index_seasons_on_active_phase  (phase) UNIQUE WHERE ((phase)::text = 'active'::text)
-#  index_seasons_on_phase         (phase)
-#  index_seasons_on_slug          (slug) UNIQUE
+#  index_seasons_on_active_phase   (phase) UNIQUE WHERE ((phase)::text = 'active'::text)
+#  index_seasons_on_phase          (phase)
+#  index_seasons_on_slug           (slug) UNIQUE
+#  index_seasons_on_year_and_term  (year,term)
 #
 class SeasonTest < ActiveSupport::TestCase
   test "new seasons start as a draft" do
@@ -53,6 +56,21 @@ class SeasonTest < ActiveSupport::TestCase
     end
 
     assert_equal previous, Season.current
+  end
+
+  test "year and term are taken from the name" do
+    season = Season.create!(name: "Najaar 2003")
+
+    assert_equal [2003, "autumn"], [season.year, season.term]
+    assert_nil Season.create!(name: "Zomer 2026").year
+  end
+
+  test "seasons are sorted by year and term, independent of when they were added" do
+    older = Season.create!(name: "Voorjaar 2002")
+    autumn = Season.create!(name: "Najaar 2002")
+    undated = Season.create!(name: "Zomer")
+
+    assert_equal [seasons(:current), seasons(:previous), autumn, older, undated], Season.recent.to_a
   end
 
   test "finishing a season sets the unplayed games to 0-0" do

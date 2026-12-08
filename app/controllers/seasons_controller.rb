@@ -82,6 +82,6 @@ class SeasonsController < ApplicationController
     end
 
     def season_params
-      params.expect(season: [:name, :information, :handicap_adjustment])
+      params.expect(season: [:name, :year, :term, :information, :handicap_adjustment])
     end
 end

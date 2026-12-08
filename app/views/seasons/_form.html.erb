@@ -6,6 +6,17 @@
     <%= form.text_field :name, class: field_classes %>
   </div>
 
+  <div class="flex gap-4">
+    <div>
+      <%= form.label :term, "Seizoen", class: label_classes %>
+      <%= form.select :term, Season::TERM_NAMES.invert, { include_blank: true }, class: field_classes %>
+    </div>
+    <div>
+      <%= form.label :year, "Jaar", class: label_classes %>
+      <%= form.number_field :year, class: field_classes %>
+    </div>
+  </div>
+
   <div>
     <%= form.label :information, class: label_classes %>
     <%= form.text_area :information, rows: 10, class: field_classes %>

@@ -46,8 +46,10 @@ module ApplicationHelper
     number.to_s
   end
 
+  # Italic when boards are still missing a result, so the score may change.
   def format_match_result(match)
-    [match.home_points, match.away_points].map { |points| format_fraction(points) || "?" }.join("-")
+    result = [match.home_points, match.away_points].map { |points| format_fraction(points) || "?" }.join("-")
+    match.incomplete? ? tag.i(result, title: "Niet alle partijen zijn gespeeld") : result
   end
 
   SEASON_PHASE_NAMES = { "draft" => "concept", "active" => "lopend", "finished" => "afgesloten", "cancelled" => "geannuleerd" }.freeze

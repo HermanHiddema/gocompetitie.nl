@@ -25,6 +25,14 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "1½-1½", format_match_result(match.reload)
   end
 
+  test "shows the result of a match with unplayed boards in italics" do
+    match = matches(:amsterdam_utrecht)
+    match.games.each { |game| game.update!(result: "1-0") }
+    games(:board_three).update!(result: "?-?")
+
+    assert_dom_equal %(<i title="Niet alle partijen zijn gespeeld">2-0</i>), format_match_result(match.reload)
+  end
+
   test "shows the phase of a season as an icon" do
     season = seasons(:current)
 

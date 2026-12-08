@@ -39,7 +39,9 @@
                 <% else %>
                   <td class="px-0 py-1 text-center md:px-1 <%= { "won" => "bg-emerald-50 text-emerald-800", "lost" => "bg-red-50 text-red-800" }.fetch(standing.status, "text-slate-600") %>">
                     <%= link_to standing.match, title: standing.venue&.city, class: "block hover:underline" do %>
-                      <% if standing.points %>
+                      <% if standing.points && standing.match.incomplete? %>
+                        <i title="Niet alle partijen zijn gespeeld"><%= format_fraction(standing.points) %></i>
+                      <% elsif standing.points %>
                         <%= format_fraction(standing.points) %>
                       <% elsif standing.match.playing_date %>
                         <span class="whitespace-nowrap text-[11px] md:text-xs"><%= l standing.match.playing_date, format: :short %></span>
