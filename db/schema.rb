@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_23_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -26,16 +26,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_23_220000) do
   end
 
   create_table "games", force: :cascade do |t|
-    t.bigint "away_id"
-    t.integer "away_points"
-    t.integer "board_number"
-    t.datetime "created_at", null: false
-    t.integer "handicap"
     t.bigint "home_id"
     t.integer "home_points"
+    t.integer "board_number"
+    t.datetime "created_at", null: false
     t.bigint "match_id", null: false
     t.string "reason"
     t.datetime "updated_at", null: false
+    t.bigint "away_id"
+    t.integer "away_points"
+    t.integer "handicap"
     t.index ["away_id"], name: "index_games_on_away_id"
     t.index ["home_id"], name: "index_games_on_home_id"
     t.index ["match_id"], name: "index_games_on_match_id"
@@ -51,14 +51,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_23_220000) do
   end
 
   create_table "matches", force: :cascade do |t|
-    t.bigint "away_team_id", null: false
-    t.datetime "created_at", null: false
     t.bigint "home_team_id", null: false
+    t.datetime "created_at", null: false
     t.bigint "league_id", null: false
     t.date "playing_date"
     t.string "playing_time"
     t.datetime "updated_at", null: false
     t.bigint "venue_id"
+    t.bigint "away_team_id", null: false
     t.index "league_id, LEAST(home_team_id, away_team_id), GREATEST(home_team_id, away_team_id)", name: "index_matches_on_league_and_team_pair", unique: true
     t.index ["away_team_id"], name: "index_matches_on_away_team_id"
     t.index ["home_team_id"], name: "index_matches_on_home_team_id"
@@ -100,15 +100,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_23_220000) do
 
   create_table "seasons", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.integer "handicap_adjustment", default: 3
     t.text "information"
     t.string "name", null: false
-    t.string "phase", default: "draft", null: false
     t.string "slug", null: false
     t.datetime "updated_at", null: false
+    t.integer "handicap_adjustment", default: 3
+    t.string "phase", default: "draft", null: false
+    t.integer "year"
+    t.integer "term"
     t.index ["phase"], name: "index_seasons_on_active_phase", unique: true, where: "((phase)::text = 'active'::text)"
     t.index ["phase"], name: "index_seasons_on_phase"
     t.index ["slug"], name: "index_seasons_on_slug", unique: true
+    t.index ["year", "term"], name: "index_seasons_on_year_and_term"
   end
 
   create_table "sessions", force: :cascade do |t|
